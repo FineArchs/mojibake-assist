@@ -65,7 +65,16 @@ export function createPanelStore() {
     utf8: display(bytes.value, "utf8", "\uFFFC"),
   }));
 
+  function validRange(id: ViewType, [start, end]: Range) {
+    const length = id === "hex"
+      ? (pendingHex.value ?? displays.value.hex.text).length
+      : displays.value[id].text.length;
+    return Number.isInteger(start) && Number.isInteger(end) &&
+      start >= 0 && start <= end && end <= length;
+  }
+
   function select(id: ViewType, [start, end]: Range) {
+    if (!validRange(id, [start, end])) return;
     if (pendingHex.value !== null) {
       if (id === "hex") draftSelection.value = [start, end];
       return;
@@ -121,11 +130,13 @@ export function createPanelStore() {
   }
 
   function copyTextBytes(id: "sjis" | "utf8", range: Range) {
+    if (!validRange(id, range)) return undefined;
     const { boundaries } = displays.value[id];
     return bytes.value.slice(boundaries[range[0]]!, boundaries[range[1]]!);
   }
 
   function pasteBytes(id: ViewType, range: Range, inserted: Uint8Array) {
+    if (!validRange(id, range)) return false;
     if (id === "hex") {
       const value = pendingHex.value ?? displays.value.hex.text;
       const hex = display(inserted, "hex").text.replaceAll(" ", "");

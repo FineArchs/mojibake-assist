@@ -11,7 +11,7 @@ describe("UTF-8 byte editing", () => {
     expect(store.binary.value.value).toBe("42 E3 81");
     store.select("utf8", [1, 2]);
     expect(store.binary.value.selection).toEqual([3, 8]);
-    const payload = store.copyTextBytes("utf8", [1, 2]);
+    const payload = store.copyTextBytes("utf8", [1, 2])!;
     store.pasteBytes("utf8", [1, 2], new Uint8Array());
     expect(store.binary.value.value).toBe("42");
     store.editHistory("undo");

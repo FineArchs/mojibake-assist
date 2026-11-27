@@ -43,6 +43,10 @@ export function spliceBytes(
   [start, end]: Range,
   inserted: Uint8Array,
 ) {
+  if (!Number.isInteger(start) || !Number.isInteger(end) ||
+      start < 0 || start > end || end > bytes.length) {
+    throw new RangeError("Invalid byte splice range");
+  }
   const result = new Uint8Array(bytes.length - (end - start) + inserted.length);
   result.set(bytes.subarray(0, start));
   result.set(inserted, start);

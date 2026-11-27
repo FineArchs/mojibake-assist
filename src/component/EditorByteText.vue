@@ -14,6 +14,7 @@
     @blur="focused = false"
     @beforeinput="beforeInput"
     @input="reportEdit"
+    @paste.capture="preparePaste"
     @pointerup="reportSelection"
     @keyup="reportSelection"
     @compositionstart="startComposition"
@@ -149,6 +150,27 @@ onMounted(() => document.addEventListener("selectionchange", reportSelection));
 onUnmounted(() =>
   document.removeEventListener("selectionchange", reportSelection),
 );
+
+function preparePaste(event: ClipboardEvent) {
+  const el = editor.value;
+  if (!el) return;
+  const range = editorSelection(el);
+  // A composition draft (or a DOM update not yet reconciled) uses positions
+  // from a different document. Do not splice bytes using those positions.
+  if (composing.value || editorText(el) !== props.value || !range ||
+      range[0] < 0 || range[1] > props.value.length) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!composing.value) {
+      paint(el, props.value, props.markers ?? []);
+      last = props.selection;
+      applyEditorSelection(el, props.selection);
+    }
+    return;
+  }
+  // A cancelled paste must not leave an old beforeinput range behind.
+  before = undefined;
+}
 
 function beforeInput(event: InputEvent) {
   const el = editor.value;

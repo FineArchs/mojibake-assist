@@ -80,7 +80,9 @@ const {
   editHistory,
 } = createPanelStore();
 function clipboardTarget(event: Event) {
-  const el = event.target;
+  const target = event.target;
+  if (!(target instanceof HTMLElement)) return;
+  const el = target.closest("textarea, [data-byte-editor]");
   if (!(el instanceof HTMLElement)) return;
   const panel = el.closest(".panel");
   const id: ViewType | undefined = panel?.classList.contains("sjis")
@@ -110,6 +112,7 @@ function copy(event: ClipboardEvent) {
   )
     return;
   const bytes = copyTextBytes(target.id, target.range);
+  if (!bytes) { event.preventDefault(); return; }
   clipboard.setData(
     "text/plain",
     new TextDecoder(target.id === "sjis" ? "shift-jis" : "utf-8", {
@@ -130,6 +133,8 @@ function paste(event: ClipboardEvent) {
   const target = clipboardTarget(event);
   const raw = event.clipboardData?.getData(byteClipboardType);
   if (!target || !event.clipboardData) return;
+  // Never let a rejected text-editor paste fall back to a native DOM insertion.
+  if (target.id !== "hex") event.preventDefault();
   const bytes = raw ? parseHex(raw) : null;
   if (bytes?.length && pasteBytes(target.id, target.range, bytes)) {
     event.preventDefault();
